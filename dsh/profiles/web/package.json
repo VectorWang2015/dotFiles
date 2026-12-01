@@ -6,6 +6,8 @@
     "@dsh-external/dsh-ads": "npm:@nagi-ovo/dsh-ads@0.1.6",
     "@linxin666/dsh-client-ui-session-id": "0.4.21",
     "@linxin666/dsh-web-all": "0.4.21",
+    "dsh-agent-desktop": "file:../../plugins/dsh-agent-desktop/releases/dsh-agent-desktop-0.2.3.tgz",
+    "dsh-aris": "file:../../plugins/dsh-aris/releases/dsh-aris-0.1.1-local.5.tgz",
     "dsh-better-sidebar": "0.33.0",
     "dsh-copilot-board": "file:../../plugins/dsh-copilot-board/releases/dsh-copilot-board-0.1.1.tgz",
     "dsh-ego-browser": "0.15.3",

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
 // Evaluate the shipped build-free browser entry without a browser or network.
-test('ARIS conversation tab binds the rc.2 session scope through injection', async () => {
+test('ARIS conversation tab binds the rc.5 session scope through injection', async () => {
   let module
   const source = await readFile(new URL('../dsh/client.js', import.meta.url), 'utf8')
   runInNewContext(source, { window: { __ModuleLoader__: { load: value => { module = value } } } })

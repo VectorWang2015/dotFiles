@@ -1,13 +1,13 @@
 {
   "name": "dsh-aris",
-  "version": "0.1.1-local.4",
+  "version": "0.1.1-local.5",
   "private": true,
-  "description": "ARIS 0.1.1 host runtime and 83 Research-only skills for DSH 0.2.1-rc.2.",
+  "description": "ARIS 0.1.1 host runtime and 83 Research-only skills for DSH 0.2.2-rc.5.",
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": "^22.19.0 || >=24.0.0",
-    "dsh": "0.2.1-rc.2"
+    "node": ">=24.9.0",
+    "dsh": "0.2.2-rc.5"
   },
   "repository": {
     "type": "git",
@@ -40,9 +40,9 @@
     "test": "node --test tests/*.test.mjs"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-skill-filesystem": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-mcp-client": "0.2.1-rc.2"
+    "@deepseek-ai/dsh": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-skill-filesystem": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-mcp-client": "0.2.2-rc.5"
   },
   "dsh": {
     "bundle": {

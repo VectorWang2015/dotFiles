@@ -1,48 +1,34 @@
-# Reproducible local ARIS overlay
+# ARIS / DSH 0.2.2-rc.5 — isolated candidate
 
-This is the **only ARIS directory intended for dotFiles maintenance**. It contains 21 allowlisted local overlay files, a separate Standard override, reconstruction tests and the offline-capable rebuild script. No upstream corpus, archives, node_modules, results, user profiles, conversations or credentials belong here.
+`0.1.1-local.5` ports the prior local Research integration without deploying it. This directory holds the rebuild code, local source overrides and tests; do not add upstream archives, generated packages, profiles or credentials. The shipped package has no installers, lifecycle hooks or selected-model/default-preset override.
 
-## Pinned inputs
+## Inputs checked 2026-12-01
 
-- Runtime base: [npm dsh-aris 0.1.1](https://registry.npmjs.org/dsh-aris/-/dsh-aris-0.1.1.tgz), integrity `sha512-1dG7p508fySK/aMUSnSeiWLEWttLOj84KufBNJlq6xNQGT8ulY/4/KzHzJrR5B2oRr6MjW/Eg0QJQmOV76K9nA==`.
-- Resources: [upstream commit 2132036060e03e8d0df69a4b21e5971819c0c2d6](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/tree/2132036060e03e8d0df69a4b21e5971819c0c2d6), codeload tar.gz SHA-256 `9db2b3f49bb7c2ade2700b0c205f5f6e4e13fa4547e2f6c0f867f00ad2818b55`.
-- Result: private `dsh-aris@0.1.1-local.3`; exact peers DSH, skill-filesystem and mcp-client `0.2.0-rc.2`.
-- DSH target: `639ed015397290b3745d163aafe02ffee4aa3f84`. Standard preset, filesystem provider and preset registry source match the prior `0.1.7-rc.2` baseline; built-target tests, not the version edit alone, establish compatibility.
+| Input | Choice |
+|---|---|
+| [npm registry](https://registry.npmjs.org/dsh-aris) | `latest=0.1.1`, SHA-512 SRI pinned in [rebuild.py](rebuild.py). `dsh` runtime files come from this archive except for the listed local overrides. |
+| [Official DSH 0.2.2-rc.5](https://github.com/deepseek-ai/deepseek-harness/tree/9c2670d3bce5275e0d1610272958121af87787bb) | Official tag `dsh-v0.2.2-rc.5` points to `9c2670d3bce5275e0d1610272958121af87787bb`. Tests used the **local** built checkout at `50f443a62a77cb829ea7f0005787e19c77eb17d3`, not an unmodified official build. Exact CLI, filesystem skill provider and MCP client peers; Node ≥24.9. |
+| [Accepted resources](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/tree/2132036060e03e8d0df69a4b21e5971819c0c2d6) | Keep the local.4 resource baseline and npm-compatible Python bridge; 83 top-level skills. Archive SHA-256 `9db2b3f49bb7c2ade2700b0c205f5f6e4e13fa4547e2f6c0f867f00ad2818b55`. |
+| [Latest main assessed, **not included**](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/tree/3c2cf025398bf4370ecad0f0ade11c5e1a62de36) | Nov 29; 143 commits ahead. Codeload SHA-256 `cd3c3c3318a739e7b2643cd68c6d4f82d7978c765e97d7c9263a4cbf25b2fd4b`. |
 
-## Reconstruct
+**Why hold the resource upgrade:** full trees 715→775 files (+60, 197 modified, none removed); within `skills`, `tools`, `templates`, `mcp-servers` +36/165 modified. 83→87 native skills (`citation-crosscheck`, `firecrawl-search`, `keenable-search`, `lean-formalize`). The Codex executable bridge changed, four alternative MCP server directories appeared, and three native skills reference `aris-fanout-leaf`, an upstream role outside the approved resource trees. A catalog count change alone cannot validate worker grants, transports, environment/credential handling or reviewer continuity. No upstream installers, agents, MCP config or model defaults were imported. See the [upstream comparison](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/compare/2132036060e03e8d0df69a4b21e5971819c0c2d6...3c2cf025398bf4370ecad0f0ade11c5e1a62de36).
 
-Requires Python 3.12+ for safe tar extraction (deployed Codex bridge remains Python 3.9+).
+## Rebuild and verify (no live profile)
 
-```sh
-python3 rebuild.py --out /absolute/new/aris-build
-# Fully offline, using both verified archives:
-python3 rebuild.py --archive /path/to/dsh-aris-0.1.1.tgz \
-  --resource-archive /path/to/upstream-2132036.tar.gz --out /absolute/new/aris-build
-python3 -B test_rebuild.py
-```
-
-The script refuses an existing destination, verifies both hashes before output, rejects unsafe or duplicate members, and asserts that the native skill names remain exactly the same 83. It extracts the npm runtime, replaces only `skills`, `tools`, `templates`, `mcp-servers` with commit-pinned resources, then applies the local allowlist. Upstream host config/default model/global skill mounts are **never** imported. Six selected upstream helper test files plus their HOME-isolating conftest are extracted into the test-only `upstream-tests` directory, excluded from npm packaging. No package scripts or installers run. Missing archive arguments fetch only the two public pinned URLs.
-
-## Validate and pack
-
-Use a new throwaway HOME and a built target checkout; never inherit credential variables. In reconstructed `package`:
+Use a new private work directory and a built checkout; direct all scratch writes there, clear the inherited environment. Python ≥3.12 for extraction; an existing pytest environment is needed only for helper tests. Commands run from this directory. `rebuild.py` without archive arguments fetches the two **accepted** inputs, never moving `main`.
 
 ```sh
-TEST_HOME=$(mktemp -d /tmp/aris-validation-XXXXXX)
-env -i PATH="$PATH" HOME="$TEST_HOME" TMPDIR="$TEST_HOME" \
-  DSH_CHECKOUT=/absolute/path/to/built/deepseek-harness-0.2.0-rc.2 \
-  node --test tests/*.test.mjs
-python3 -B tests/helpers-offline.py
-env -i PATH="$PATH" HOME="$TEST_HOME" npm_config_cache="$TEST_HOME/npm-cache" \
-  npm pack --ignore-scripts --pack-destination ..
+set -eu; umask 077
+: "${WORK:?set an absolute private work directory}" "${DSH_CHECKOUT:?set the built RC.5 checkout}"
+mkdir -p "$WORK/home"
+TMPDIR="$WORK/home" python3 -B test_rebuild.py
+python3 -B rebuild.py --archive "$WORK/npm.tgz" --resource-archive "$WORK/2132036060e03e8d0df69a4b21e5971819c0c2d6.tgz" --out "$WORK/new"
+# Optional, read-only: compare both pinned upstream codeload archives.
+python3 -B audit_resources.py "$WORK/2132036060e03e8d0df69a4b21e5971819c0c2d6.tgz" "$WORK/3c2cf025398bf4370ecad0f0ade11c5e1a62de36.tgz" > "$WORK/resource-delta.json"
+cd "$WORK/new/package"
+env -i HOME="$WORK/home" TMPDIR="$WORK/home" PATH="$PATH" DSH_CHECKOUT="$DSH_CHECKOUT" node --test tests/*.test.mjs
+env -i HOME="$WORK/home" TMPDIR="$WORK/home" PATH="$PATH" "${PYTEST_PYTHON:-python3}" -I -B tests/helpers-offline.py
+env -i HOME="$WORK/home" TMPDIR="$WORK/home" PATH="$PATH" npm_config_cache="$WORK/home/npm-cache" npm pack --ignore-scripts --offline --pack-destination "$WORK/new"
 ```
 
-The helper runner requires an installed pytest, clears the environment, creates its own temporary HOME and blocks socket operations and external process execution. Tests mock HTTP and system tools; the lock regression forks only test workers. No watchdog daemon, real model, Codex command, credential or network request is used.
-
-## Deployment contract
-
-The parent deployer installs the tarball into an **isolated profile first**, and applies `standard-local.patch.yml` after the Web bundle. That override is deliberately separate: it retains local Copilot compaction tuning and enabled Ralph without adding ARIS to Standard. Research retains stable id `research`, the same Standard tool composition plus those local policies, and one scoped `dsh-aris/skills` row. Default model and preset selections are untouched.
-
-Local runtime-only/Research-only separation, per-session client injection, inactive checkout overlay and Codex exec bridge are preserved. `run-status.mjs`, `scope-limits.mjs`, `codex.mjs` remain npm-supplied; Python bridge code is also byte-identical to npm. No upstream resources are duplicated in this maintenance directory.
-
-Offline checks do not prove full Web rendering, migrated-history continuation or authenticated review. Keep one ARIS runtime only; do not re-enable retired global skill or duplicate file-URL runtime mounts. This package never migrates history, operates services, installs live profiles, commits or pushes.
+The builder rejects reused destinations, digest mismatches, links, traversal and unexpected catalog changes. The standalone Standard patch is a comparison/reference artifact, not part of the package bundle; **do not apply it over an operator's current Standard**. Reconcile local policy privately when testing a real assembly. Keep one runtime, no global skill provider, and only one opt-in Research preset. See [the candidate changes](overlay/LOCAL-CHANGES.md) for what still needs acceptance.

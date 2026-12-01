@@ -27,11 +27,11 @@ UPSTREAM_TESTS = (
 )
 OVERLAY_FILES = (
     "package.json", "README.md", "README_CN.md", "LOCAL-CHANGES.md",
-    "dsh/index.mjs", "dsh/runtime.mjs", "dsh/skills.mjs", "dsh/cordis.patch.yml",
+    "dsh/index.mjs", "dsh/runtime.mjs", "dsh/run-status.mjs", "dsh/skills.mjs", "dsh/cordis.patch.yml",
     "dsh/client.js", "dsh/checkout.patch.yml", "presets/research.patch.yml",
     "tests/README.md", "tests/checkout.mjs", "tests/client.test.mjs",
     "tests/codex-bridge.test.mjs", "tests/deployment.test.mjs", "tests/fixtures.test.mjs",
-    "tests/runtime.test.mjs", "tests/scope.test.mjs",
+    "tests/runtime.test.mjs", "tests/scope.test.mjs", "tests/status-carrier.test.mjs",
     "tests/helpers-offline.py", "upstream-tests/test_local_resource_contract.py",
 )
 
@@ -119,7 +119,7 @@ def main():
     print(f"Verified resource commit {RESOURCE_SHA}, archive sha256 {RESOURCE_SHA256}")
     print(f"Package: {out / 'package'}")
     print(f"Standard override (separate deployment patch): {out / 'standard-local.patch.yml'}")
-    print("Next: set DSH_CHECKOUT to a built 0.2.1-rc.2 checkout and isolate HOME; run node --test tests/*.test.mjs.")
+    print("Next: set DSH_CHECKOUT to a built 0.2.2-rc.5 checkout and isolate HOME; run node --test tests/*.test.mjs.")
     print("Run python3 -B tests/helpers-offline.py with pytest installed; package with npm pack --ignore-scripts.")
     print("This script does not install or switch any profile.")
 

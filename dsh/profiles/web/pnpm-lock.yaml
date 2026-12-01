@@ -42,6 +42,12 @@ importers:
       '@linxin666/dsh-web-all':
         specifier: 0.4.21
         version: 0.4.21
+      dsh-agent-desktop:
+        specifier: file:../../plugins/dsh-agent-desktop/releases/dsh-agent-desktop-0.2.3.tgz
+        version: file:../../plugins/dsh-agent-desktop/releases/dsh-agent-desktop-0.2.3.tgz
+      dsh-aris:
+        specifier: file:../../plugins/dsh-aris/releases/dsh-aris-0.1.1-local.5.tgz
+        version: file:../../plugins/dsh-aris/releases/dsh-aris-0.1.1-local.5.tgz
       dsh-better-sidebar:
         specifier: 0.33.0
         version: 0.33.0(@deepseek-ai/schemastery@3.19.0)
@@ -437,6 +443,42 @@ packages:
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
+
+  dsh-agent-desktop@file:../../plugins/dsh-agent-desktop/releases/dsh-agent-desktop-0.2.3.tgz:
+    resolution: {integrity: sha512-G3uoy9WTKOIZI69eBmcQJEiaAj/tA808kra5c0SHk1izE3z4NsFwkq1fzYSeMg4qY4M3wyoMuEty/3PAeyKnxw==, tarball: file:../../plugins/dsh-agent-desktop/releases/dsh-agent-desktop-0.2.3.tgz}
+    version: 0.2.3
+    engines: {dsh: 0.2.2-rc.5, node: '>=24.9.0'}
+    peerDependencies:
+      '@deepseek-ai/cordis': 4.1.0
+      '@deepseek-ai/dsh-attachment': 0.2.2-rc.5
+      '@deepseek-ai/dsh-client-connection': 0.2.2-rc.5
+      '@deepseek-ai/dsh-client-locale': 0.2.2-rc.5
+      '@deepseek-ai/dsh-client-ui-sidebar-right': 0.2.2-rc.5
+      '@deepseek-ai/dsh-client-ui-slots': 0.2.2-rc.5
+      '@deepseek-ai/dsh-host-webserver': 0.2.2-rc.5
+      '@deepseek-ai/dsh-sandbox-policy': 0.2.2-rc.5
+      '@deepseek-ai/dsh-session': 0.2.2-rc.5
+      '@deepseek-ai/dsh-subprocess': 0.2.2-rc.5
+      '@deepseek-ai/dsh-tools': 0.2.2-rc.5
+      react: 18.3.1
+    peerDependenciesMeta:
+      '@deepseek-ai/dsh-client-locale':
+        optional: true
+      '@deepseek-ai/dsh-client-ui-sidebar-right':
+        optional: true
+      '@deepseek-ai/dsh-client-ui-slots':
+        optional: true
+      react:
+        optional: true
+
+  dsh-aris@file:../../plugins/dsh-aris/releases/dsh-aris-0.1.1-local.5.tgz:
+    resolution: {integrity: sha512-0IUi/NKgYY6N6v28jp6uVHwqhL5JhrOBtwiFANBTmk3t3dOfsy0ROBui720TACNpmuAlZyu/nqN+IOFJGmt02g==, tarball: file:../../plugins/dsh-aris/releases/dsh-aris-0.1.1-local.5.tgz}
+    version: 0.1.1-local.5
+    engines: {dsh: 0.2.2-rc.5, node: '>=24.9.0'}
+    peerDependencies:
+      '@deepseek-ai/dsh': 0.2.2-rc.5
+      '@deepseek-ai/dsh-mcp-client': 0.2.2-rc.5
+      '@deepseek-ai/dsh-skill-filesystem': 0.2.2-rc.5
 
   dsh-better-sidebar@0.33.0:
     resolution: {integrity: sha512-ZWiFCkFe9dgl9YvzQSACs+N0stvdyx5SmDFeVrVSs7xQnbtEX78Z/55tmBDvcluBzNPiM5SS4hfa7Q8DgQDxsQ==}
@@ -936,6 +978,12 @@ snapshots:
     optional: true
 
   detect-libc@2.1.2: {}
+
+  dsh-agent-desktop@file:../../plugins/dsh-agent-desktop/releases/dsh-agent-desktop-0.2.3.tgz:
+    dependencies:
+      schemastery: 3.18.0
+
+  dsh-aris@file:../../plugins/dsh-aris/releases/dsh-aris-0.1.1-local.5.tgz: {}
 
   dsh-better-sidebar@0.33.0(@deepseek-ai/schemastery@3.19.0):
     dependencies:

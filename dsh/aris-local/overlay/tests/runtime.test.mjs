@@ -91,20 +91,35 @@ test('runtime disposal does not erase a later operator replacement', { timeout: 
 test('runtime retains the optional read-only run-status registration and disposes it', { timeout: 5000 }, async (t) => {
   const disposeRpc = t.mock.fn()
   const handle = t.mock.fn(() => disposeRpc)
+  const browserPeer = { id: 'browser', principal: { kind: 'owner' } }
+  const get = t.mock.fn(() => undefined)
   const { fiber } = await mountRuntime(t, undefined, {
-    connection: { rpc: { handle } },
-    sessions: { get: () => undefined },
+    webServer: { host: '127.0.0.1' },
+    connection: { browserPeer, allowsRemoteAuthorities: false, rpc: { handle } },
+    sessions: { get },
   })
   assert.equal(handle.mock.callCount(), 1)
-  const [channel, callback, options] = handle.mock.calls[0].arguments
+  const [channel, callback] = handle.mock.calls[0].arguments
   assert.equal(channel, '/aris')
-  assert.deepEqual(options, { authority: 'loopback' })
-  assert.deepEqual(await callback('state', { sessionId: 'not-present' }), {
+  assert.equal(handle.mock.calls[0].arguments.length, 2)
+  for (const peer of [undefined, { ...browserPeer, id: 'api-owner' }, { ...browserPeer, principal: { kind: 'guest' } }]) {
+    assert.equal((await callback('state', { sessionId: 'private' }, undefined, peer)).error.code, 'FORBIDDEN')
+  }
+  assert.equal(get.mock.callCount(), 0)
+  assert.deepEqual(await callback('state', { sessionId: 'not-present' }, undefined, browserPeer), {
     ok: true, value: { workspace: undefined, artifacts: [] },
   })
   await fiber.dispose()
   assert.equal(disposeRpc.mock.callCount(), 1)
 })
+
+for (const [host, allowsRemoteAuthorities] of [['0.0.0.0', false], ['127.0.0.1', true], ['::1', undefined]]) {
+  test(`no artifact channel on ${host} with remote-authority flag ${allowsRemoteAuthorities}`, async t => {
+    const handle = t.mock.fn()
+    await mountRuntime(t, undefined, { webServer: { host }, connection: { allowsRemoteAuthorities, rpc: { handle } }, sessions: {} })
+    assert.equal(handle.mock.callCount(), 0)
+  })
+}
 
 for (const name of ['mcp__codex__codex', 'mcp__codex__codex-reply']) {
   test(`${name} prepends continuation metadata without rewriting the reviewer response`, { timeout: 5000 }, async (t) => {

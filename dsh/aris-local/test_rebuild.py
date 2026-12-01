@@ -54,7 +54,7 @@ class RebuildTests(unittest.TestCase):
                 rebuild.preflight(archive, "package")
 
     def test_existing_destination_refused_before_network(self):
-        with tempfile.TemporaryDirectory(prefix="aris-rebuild-", dir="/tmp") as temporary:
+        with tempfile.TemporaryDirectory(prefix="aris-rebuild-") as temporary:
             result = subprocess.run([sys.executable, "-B", str(Path(rebuild.__file__)),
                                      "--out", temporary], capture_output=True, text=True,
                                     env={"HOME": temporary}, timeout=10)
@@ -63,7 +63,7 @@ class RebuildTests(unittest.TestCase):
             self.assertEqual(list(Path(temporary).iterdir()), [])
 
     def test_bad_npm_digest_refused_before_resource_download(self):
-        with tempfile.TemporaryDirectory(prefix="aris-rebuild-", dir="/tmp") as temporary:
+        with tempfile.TemporaryDirectory(prefix="aris-rebuild-") as temporary:
             archive = Path(temporary) / "invalid.tgz"
             archive.write_bytes(b"not the pinned package")
             out = Path(temporary) / "out"

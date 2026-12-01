@@ -8,7 +8,7 @@ const { createRequire } = await import('node:module')
 const require = createRequire(`${CHECKOUT}/vendor/include/package.json`)
 const { load } = require('js-yaml')
 
-// Real rc.2 patch parser and composition engine; no live profile/config is read.
+// Real rc.5 patch parser and composition engine; no live profile/config is read.
 test('cold bundle assembly preserves operator defaults and scopes ARIS to Research', async () => {
   const parse = async file => load(await readFile(file, 'utf8'), { schema: entryListSchema })
   const standard = await parse(`${CHECKOUT}/packages/bundle/web-app/presets/standard.patch.yml`)
