@@ -9,7 +9,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / 'start_workspace_on_boot.sh'
 
 
 class LauncherTests(unittest.TestCase):
-    def run_launcher(self, occupied=False, existing=True, repo=True, nonce=None):
+    def run_launcher(self, occupied=False, existing=True, repo=True, nonce=None, toolchain=True):
         with tempfile.TemporaryDirectory(prefix='dsh-launcher-test-') as tmp:
             root = Path(tmp)
             home = root / 'home'
@@ -17,7 +17,12 @@ class LauncherTests(unittest.TestCase):
             home.mkdir()
             bin_dir.mkdir()
             if repo:
-                (home / 'Workspace/deepseek-harness-0.2.0-rc.2').mkdir(parents=True)
+                (home / 'Workspace/deepseek-harness-0.2.2-rc.5').mkdir(parents=True)
+            if toolchain:
+                node_bin = home / '.nvm/versions/node/v24.23.0/bin'
+                node_bin.mkdir(parents=True)
+                for name in ('node', 'corepack'):
+                    (node_bin / name).symlink_to('/bin/true')
             log = root / 'calls'
             (bin_dir / 'ss').write_text('#!/bin/bash\nif [[ "$OCCUPIED" == 1 ]]; then echo LISTEN; fi\nexit 0\n')
             (bin_dir / 'tmux').write_text('''#!/bin/bash
@@ -43,15 +48,22 @@ exit 0
     def test_dsh_only_uses_selected_checkout_without_labor_or_attach(self):
         result, calls = self.run_launcher()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('deepseek-harness-0.2.0-rc.2', calls)
-        self.assertIn('pnpm dsh web --port 3080', calls)
+        self.assertIn('deepseek-harness-0.2.2-rc.5', calls)
+        self.assertIn('/v24.23.0/bin:"$PATH"', calls)
+        self.assertIn('/v24.23.0/bin/corepack pnpm@11.28.5 dsh web --port 3080', calls)
         for forbidden in ['task next', 'attach', 'run-shell', 'WARN']:
             self.assertNotIn(forbidden, calls)
 
     def test_transaction_nonce_is_explicitly_forwarded_to_new_server(self):
         result, calls = self.run_launcher(nonce='unique-test-transaction')
         self.assertEqual(result.returncode, 0)
-        self.assertIn('env DSH_UPGRADE_TRANSACTION=unique-test-transaction pnpm dsh web --port 3080', calls)
+        self.assertIn('DSH_UPGRADE_TRANSACTION=unique-test-transaction ', calls)
+        self.assertIn('/bin/corepack pnpm@11.28.5 dsh web --port 3080', calls)
+
+    def test_missing_node_toolchain_does_not_open_window(self):
+        result, calls = self.run_launcher(toolchain=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn('new-window', calls)
 
     def test_occupied_port_never_starts_another_instance(self):
         result, calls = self.run_launcher(occupied=True)

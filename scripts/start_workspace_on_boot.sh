@@ -13,7 +13,8 @@ LABOR_WS_PATH="$HOME/Workspace/navigation2_ws"
 MAIN_SESSION="workspace"
 
 # Run the tested source checkout directly in an interactive tmux window.
-DSH_REPO="$HOME/Workspace/deepseek-harness-0.2.1-rc.2"
+DSH_REPO="$HOME/Workspace/deepseek-harness-0.2.2-rc.5"
+DSH_NODE_BIN="$HOME/.nvm/versions/node/v24.23.0/bin"
 DSH_PORT=3080
 DSH_ONLY=false
 if [[ "${1-}" == "--dsh-only" ]]; then
@@ -76,13 +77,17 @@ else
     printf '[ERROR] DSH checkout not found: %s\n' "$DSH_REPO" >&2
     exit 1
   fi
-  dsh_window="$(tmux new-window -d -P -F '#{window_id}' -t "$main_target" -n dsh-web -c "$DSH_REPO")"
-  # Interactive shell initialization supplies the user's normal Node/pnpm PATH.
-  printf -v dsh_start 'corepack pnpm@11.28.5 dsh web --port %q' "$DSH_PORT"
-  # A one-shot upgrader can identify only the server it launched; normal use is unchanged.
-  if [[ -n "${DSH_UPGRADE_TRANSACTION-}" ]]; then
-    printf -v dsh_start 'env DSH_UPGRADE_TRANSACTION=%q corepack pnpm@11.28.5 dsh web --port %q' "$DSH_UPGRADE_TRANSACTION" "$DSH_PORT"
+  if [[ ! -x "$DSH_NODE_BIN/node" || ! -x "$DSH_NODE_BIN/corepack" ]]; then
+    printf '[ERROR] Missing pinned DSH toolchain in %s\n' "$DSH_NODE_BIN" >&2
+    exit 1
   fi
+  dsh_window="$(tmux new-window -d -P -F '#{window_id}' -t "$main_target" -n dsh-web -c "$DSH_REPO")"
+  # Select Node in the receiving shell without changing the user's nvm default.
+  printf -v dsh_start 'env PATH=%q:"$PATH"' "$DSH_NODE_BIN"
+  if [[ -n "${DSH_UPGRADE_TRANSACTION-}" ]]; then
+    printf -v dsh_start '%s DSH_UPGRADE_TRANSACTION=%q' "$dsh_start" "$DSH_UPGRADE_TRANSACTION"
+  fi
+  printf -v dsh_start '%s %q pnpm@11.28.5 dsh web --port %q' "$dsh_start" "$DSH_NODE_BIN/corepack" "$DSH_PORT"
   tmux send-keys -t "$dsh_window" "$dsh_start" C-m
 fi
 

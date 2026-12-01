@@ -1,16 +1,15 @@
 {
   "name": "dsh-profile-web",
   "private": true,
-  "packageManager": "pnpm@11.7.0",
+  "packageManager": "pnpm@11.28.5",
   "dependencies": {
-    "@dsh-external/dsh-ads": "github:Nagi-ovo/dsh-ads#7cbc5e5c937a8eb22c6e0169b61ff3298ab0fb58",
-    "@linxin666/dsh-client-ui-session-id": "0.4.4",
-    "@linxin666/dsh-web-all": "0.4.4",
-    "dsh-agent-desktop": "file:../../plugins/dsh-agent-desktop/releases/dsh-agent-desktop-0.2.1.tgz",
-    "dsh-aris": "file:../../plugins/dsh-aris/releases/dsh-aris-0.1.1-local.3.tgz",
-    "dsh-better-sidebar": "0.24.1",
-    "dsh-btw": "file:../../plugins/dsh-btw",
-    "dsh-ego-browser": "0.8.6",
+    "@dsh-external/dsh-ads": "npm:@nagi-ovo/dsh-ads@0.1.6",
+    "@linxin666/dsh-client-ui-session-id": "0.4.21",
+    "@linxin666/dsh-web-all": "0.4.21",
+    "dsh-better-sidebar": "0.33.0",
+    "dsh-copilot-board": "file:../../plugins/dsh-copilot-board/releases/dsh-copilot-board-0.1.1.tgz",
+    "dsh-ego-browser": "0.15.3",
+    "dsh-pet": "link:../../plugins/dsh-pet-0.4.9",
     "dsh-plugin-deepeye": "0.2.0",
     "dsh-workspace-open": "file:../../plugins/dsh-workspace-open/releases/dsh-workspace-open-1.2.0.tgz"
   },
@@ -20,12 +19,12 @@
         "@deepseek-ai/dsh-base",
         "@deepseek-ai/dsh-web-app",
         "dsh-workspace-open",
+        "dsh-copilot-board",
         "@linxin666/dsh-web-all",
         "@linxin666/dsh-client-ui-session-id",
         "dsh-better-sidebar",
-        "dsh-aris",
         "dsh-ego-browser",
-        "dsh-agent-desktop"
+        "dsh-pet"
       ]
     }
   }

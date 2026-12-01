@@ -1,0 +1,13 @@
+{
+  "name": "rc5-pet-runtime-deps",
+  "private": true,
+  "packageManager": "pnpm@11.28.5",
+  "dependencies": {
+    "@andresaya/edge-tts": "^1.9.1",
+    "@anthropic-ai/sdk": "0.135.0",
+    "@electron-internal/extract-zip": "^1.0.5",
+    "@electron/get": "^5.1.0",
+    "openai": "7.39.0",
+    "zod": "4.6.7"
+  }
+}
