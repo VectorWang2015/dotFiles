@@ -21,6 +21,10 @@ In the deployment copy of `profiles/web`, run `pnpm install --frozen-lockfile`. 
 
 Use the target checkout’s DSH CLI with `DSH_HOME` set to the staging directory and `--profile web --dump-config`; verify there are no unmatched override warnings before promotion. The public patch carries tool/permission policy, not provider definitions, model-specific compaction, accounts, machine UI preferences or endpoints. Apply those only in a separately held local overlay. Do not publish composed output. Keep the previous launcher, core, profile and plugin directories available as one rollback set.
 
+## Optional Agent Desktop
+
+The validated RC.5 release of the separate Agent Desktop plugin is `0.2.3` (source commit `e3a4976`, archive SHA-256 `c5d34b7d124f64763284ae8df3b0d762dc6f3c7d49700a50102bd45ba9fcc528`). The archived package under `dsh/plugins/dsh-agent-desktop/releases/` does not enable the plugin by itself. Retain the deployment-specific native `runtimeRoot` when enabling; do not copy private worker or display state. A real isolated RC.5 Web host loaded this release alongside the six baseline plugins and passed Standard session creation. This checks plugin mounting, not native desktop creation or human takeover.
+
 ## Session regression gate
 
 A healthy Host plugin inventory does not establish that the Standard Agent can start. RC.5 removed `@deepseek-ai/dsh-tool-subagent-control/list-agents` and replaced `modelSelectionSettings` with `modelSelection` / `modelDiscovery`. Check every enabled preset (including future Research ports), not just root entries. Do not redeploy a pre-fix private staging profile unchanged.
