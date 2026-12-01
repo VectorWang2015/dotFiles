@@ -26,7 +26,8 @@
         "@linxin666/dsh-client-ui-session-id",
         "dsh-better-sidebar",
         "dsh-ego-browser",
-        "dsh-pet"
+        "dsh-pet",
+        "dsh-aris"
       ]
     }
   }
