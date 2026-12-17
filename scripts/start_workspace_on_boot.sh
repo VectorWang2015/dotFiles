@@ -103,4 +103,20 @@ else
 fi
 
 tmux run-shell "~/.config/tmux/scripts/move_session.sh right"
+
+# Keep the existing labor session ordering. Never send keys into a live client.
+start_dtu() {
+  local name dir="$LABOR_WS_PATH"
+  while IFS= read -r name; do
+    if [[ $name =~ ^([0-9]+-)?dsh$ ]]; then return 0; fi
+  done < <(tmux list-sessions -F '#{session_name}')
+  if [[ ! -x "$HOME/.local/bin/dtu" ]]; then
+    printf '[WARN] Install scripts/dsh-neotui as ~/.local/bin/dtu to enable NeoTUI.\n' >&2
+    return 0
+  fi
+  [[ -d "$dir" ]] || dir="$HOME/Workspace"
+  tmux new-session -d -s dsh -n dtu -c "$dir" "$HOME/.local/bin/dtu" --cwd "$dir" ||
+    printf '[WARN] Could not start the dsh tmux session.\n' >&2
+}
+start_dtu
 tmux attach -t 2

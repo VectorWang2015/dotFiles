@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Install dsh-neotui@0.6.0 under the pinned Node, copy this to ~/.local/bin/
+# and symlink ~/.local/bin/dtu to dsh-neotui for local Host attachment.
+set -euo pipefail
+nodebin="$HOME/.nvm/versions/node/v24.23.0/bin"
+if [[ ${0##*/} == dtu ]]; then
+  case ${1-} in
+    --help|--version|-v) ;;
+    *)
+      if [[ -z ${DSH_TUI_TOKEN:-} ]]; then
+        IFS= read -rs -p '粘贴 DSH 启动链接或 Token（不回显）: ' input
+        printf '\n' >&2
+        token=${input##*token=}
+        export DSH_TUI_TOKEN=${token%%[&#]*}
+        [[ -n $DSH_TUI_TOKEN ]] || exit 1
+      fi
+      # Wait in the detached client, not in the workspace startup path.
+      deadline=$((SECONDS + 60))
+      until curl -s --noproxy '*' --max-time 2 -o /dev/null http://127.0.0.1:3080/; do
+        if (( SECONDS >= deadline )); then
+          printf 'DSH 未就绪，请检查 dsh-web 窗口后重试 dtu。\n' >&2
+          exit 1
+        fi
+        sleep 1
+      done
+      set -- --attach 3080 "$@" ;;
+  esac
+fi
+exec "$nodebin/node" "$nodebin/dsh-neotui" "$@"

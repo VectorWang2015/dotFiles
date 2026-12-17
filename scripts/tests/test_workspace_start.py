@@ -1,4 +1,4 @@
-"""Test the DSH-only launcher without starting terminals, servers, or user tools."""
+"""Test the workspace launcher without starting terminals, servers, or user tools."""
 import os
 from pathlib import Path
 import subprocess
@@ -9,12 +9,15 @@ SCRIPT = Path(__file__).resolve().parents[1] / 'start_workspace_on_boot.sh'
 
 
 class LauncherTests(unittest.TestCase):
-    def run_launcher(self, occupied=False, existing=True, repo=True, nonce=None, toolchain=True):
+    def run_launcher(self, occupied=False, existing=True, repo=True, nonce=None, toolchain=True,
+                     full=False, dtu_session=""):
         with tempfile.TemporaryDirectory(prefix='dsh-launcher-test-') as tmp:
             root = Path(tmp)
             home = root / 'home'
             bin_dir = root / 'bin'
-            home.mkdir()
+            local_bin = home / '.local/bin'
+            local_bin.mkdir(parents=True)
+            (local_bin / 'dtu').symlink_to('/bin/true')
             bin_dir.mkdir()
             if repo:
                 (home / 'Workspace/deepseek-harness-0.2.2-rc.5').mkdir(parents=True)
@@ -28,7 +31,7 @@ class LauncherTests(unittest.TestCase):
             (bin_dir / 'tmux').write_text('''#!/bin/bash
 printf '%s\\n' "$*" >> "$CALL_LOG"
 case "$1" in
-list-sessions) if [[ "$EXISTING" == 1 ]]; then echo '$1 1-workspace'; fi ;;
+list-sessions) if [[ -n "$DTU_SESSION" ]]; then echo "$DTU_SESSION"; fi; if [[ "$EXISTING" == 1 ]]; then echo '$1 1-workspace'; fi ;;
 new-session) echo '$2' ;;
 new-window) echo '@2' ;;
 esac
@@ -37,11 +40,12 @@ exit 0
             for path in bin_dir.iterdir():
                 path.chmod(0o700)
             env = {**os.environ, 'HOME': str(home), 'PATH': str(bin_dir) + os.pathsep + os.environ['PATH'],
-                   'OCCUPIED': str(int(occupied)), 'EXISTING': str(int(existing)), 'CALL_LOG': str(log)}
+                   'DTU_SESSION': dtu_session, 'OCCUPIED': str(int(occupied)), 'EXISTING': str(int(existing)), 'CALL_LOG': str(log)}
             env.pop('DSH_UPGRADE_TRANSACTION', None)
             if nonce is not None:
                 env['DSH_UPGRADE_TRANSACTION'] = nonce
-            result = subprocess.run(['/bin/bash', str(SCRIPT), '--dsh-only'], env=env, capture_output=True, text=True, timeout=5)
+            args = ['-p', str(home)] if full else ['--dsh-only']
+            result = subprocess.run(['/bin/bash', str(SCRIPT), *args], env=env, capture_output=True, text=True, timeout=5)
             calls = log.read_text() if log.exists() else ''
             return result, calls
 
@@ -53,6 +57,21 @@ exit 0
         self.assertIn('/v24.23.0/bin/corepack pnpm@11.28.5 dsh web --port 3080', calls)
         for forbidden in ['task next', 'attach', 'run-shell', 'WARN']:
             self.assertNotIn(forbidden, calls)
+
+    def test_full_launch_starts_one_detached_client_even_if_host_exists(self):
+        for occupied in (False, True):
+            result, calls = self.run_launcher(full=True, occupied=occupied)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(calls.count('new-session -d -s dsh -n dtu'), 1)
+            self.assertIn('/.local/bin/dtu --cwd ', calls)
+            self.assertIn('attach -t 2', calls)
+
+    def test_existing_dsh_session_is_left_alone(self):
+        for name in ('dsh', '4-dsh'):
+            result, calls = self.run_launcher(full=True, occupied=True, dtu_session=name)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn('/.local/bin/dtu', calls)
+            self.assertIn('attach -t 2', calls)
 
     def test_transaction_nonce_is_explicitly_forwarded_to_new_server(self):
         result, calls = self.run_launcher(nonce='unique-test-transaction')
