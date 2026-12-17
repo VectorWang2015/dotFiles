@@ -3,7 +3,13 @@
 # and symlink ~/.local/bin/dtu to dsh-neotui for local Host attachment.
 set -euo pipefail
 nodebin="$HOME/.nvm/versions/node/v24.23.0/bin"
+client="$nodebin/dsh-neotui"
 if [[ ${0##*/} == dtu ]]; then
+  if [[ ${1-} == --stock ]]; then
+    shift
+  elif [[ -f "$HOME/Workspace/dtu-minimal/bin/dsh-tui.js" ]]; then
+    client="$HOME/Workspace/dtu-minimal/bin/dsh-tui.js"
+  fi
   case ${1-} in
     --help|--version|-v) ;;
     *)
@@ -26,4 +32,4 @@ if [[ ${0##*/} == dtu ]]; then
       set -- --attach 3080 "$@" ;;
   esac
 fi
-exec "$nodebin/node" "$nodebin/dsh-neotui" "$@"
+exec "$nodebin/node" "$client" "$@"
