@@ -10,14 +10,14 @@ SCRIPT = Path(__file__).resolve().parents[1] / 'start_workspace_on_boot.sh'
 
 class LauncherTests(unittest.TestCase):
     def run_launcher(self, occupied=False, existing=True, repo=True, nonce=None, toolchain=True,
-                     full=False, dtu_session=""):
+                     full=False, dtc_session=""):
         with tempfile.TemporaryDirectory(prefix='dsh-launcher-test-') as tmp:
             root = Path(tmp)
             home = root / 'home'
             bin_dir = root / 'bin'
             local_bin = home / '.local/bin'
             local_bin.mkdir(parents=True)
-            (local_bin / 'dtu').symlink_to('/bin/true')
+            (local_bin / 'dtc').symlink_to('/bin/true')
             bin_dir.mkdir()
             if repo:
                 (home / 'Workspace/deepseek-harness-0.3.0-rc.4').mkdir(parents=True)
@@ -31,7 +31,7 @@ class LauncherTests(unittest.TestCase):
             (bin_dir / 'tmux').write_text('''#!/bin/bash
 printf '%s\\n' "$*" >> "$CALL_LOG"
 case "$1" in
-list-sessions) if [[ -n "$DTU_SESSION" ]]; then echo "$DTU_SESSION"; fi; if [[ "$EXISTING" == 1 ]]; then echo '$1 1-workspace'; fi ;;
+list-sessions) if [[ -n "$DTC_SESSION" ]]; then echo '$7' "$DTC_SESSION"; fi; if [[ "$EXISTING" == 1 ]]; then echo '$1 1-workspace'; fi ;;
 new-session) echo '$2' ;;
 new-window) echo '@2' ;;
 esac
@@ -40,7 +40,7 @@ exit 0
             for path in bin_dir.iterdir():
                 path.chmod(0o700)
             env = {**os.environ, 'HOME': str(home), 'PATH': str(bin_dir) + os.pathsep + os.environ['PATH'],
-                   'DTU_SESSION': dtu_session, 'OCCUPIED': str(int(occupied)), 'EXISTING': str(int(existing)), 'CALL_LOG': str(log)}
+                   'DTC_SESSION': dtc_session, 'OCCUPIED': str(int(occupied)), 'EXISTING': str(int(existing)), 'CALL_LOG': str(log)}
             env.pop('DSH_UPGRADE_TRANSACTION', None)
             if nonce is not None:
                 env['DSH_UPGRADE_TRANSACTION'] = nonce
@@ -62,16 +62,18 @@ exit 0
         for occupied in (False, True):
             result, calls = self.run_launcher(full=True, occupied=occupied)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(calls.count('new-session -d -s dsh -n dtu'), 1)
-            self.assertIn('/.local/bin/dtu --cwd ', calls)
-            self.assertIn('attach -t 2', calls)
+            self.assertEqual(calls.count('-s dsh -n dtc'), 1)
+            self.assertIn('/.local/bin/dtc --cwd ', calls)
+            self.assertIn('attach -t $2', calls)
+            self.assertEqual('--web-output' in calls, not occupied)
+            self.assertEqual('DTC_WAIT_FOR_WEB=1' in calls, not occupied)
 
     def test_existing_dsh_session_is_left_alone(self):
         for name in ('dsh', '4-dsh'):
-            result, calls = self.run_launcher(full=True, occupied=True, dtu_session=name)
+            result, calls = self.run_launcher(full=True, occupied=True, dtc_session=name)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertNotIn('/.local/bin/dtu', calls)
-            self.assertIn('attach -t 2', calls)
+            self.assertNotIn('/.local/bin/dtc', calls)
+            self.assertIn('attach -t $7', calls)
 
     def test_transaction_nonce_is_explicitly_forwarded_to_new_server(self):
         result, calls = self.run_launcher(nonce='unique-test-transaction')

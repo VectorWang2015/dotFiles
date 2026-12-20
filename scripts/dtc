@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Install as ~/.local/bin/dtc alongside the workspace launcher.
+set -euo pipefail
+set +x
+runtime=${XDG_RUNTIME_DIR:-/run/user/$UID}
+cache="$runtime/dsh-termcode"
+login="$cache/3080.token"
+private_dir() {
+  [[ -d $1 && ! -L $1 && -O $1 && $(stat -c %a -- "$1") == 700 ]]
+}
+
+case ${1-} in
+  --prepare-web)
+    # Called only when the workspace is about to launch its own loopback Host.
+    private_dir "$runtime" || exit 1
+    mkdir -m 700 -p -- "$cache"
+    private_dir "$cache" || exit 1
+    # Invalidate the previous process credential before launching the client.
+    empty=$(mktemp "$cache/.login.XXXXXXXX")
+    mv -fT -- "$empty" "$login"
+    exit 0 ;;
+  --web-output)
+    # Read only our own Web child's startup output. Stop parsing after readiness.
+    while IFS= read -r line; do
+      if [[ $line =~ ^dsh\ web:\ http://127\.0\.0\.1:3080/\?token=([A-Za-z0-9_-]+)$ ]]; then
+        value=${BASH_REMATCH[1]}
+        if private_dir "$runtime" && private_dir "$cache" &&
+           temp=$(mktemp "$cache/.login.XXXXXXXX") &&
+           printf '%s\n' "$value" > "$temp" && mv -fT -- "$temp" "$login"; then
+          printf '[INFO] DTC login ready for 127.0.0.1:3080.\n'
+        else
+          printf '[WARN] Could not save DTC login.\n' >&2
+        fi
+        printf '%s\n' "$line"
+        exec cat
+      fi
+      printf '%s\n' "$line"
+    done
+    exit 0 ;;
+esac
+
+# Explicit credentials and other ports must never inherit the default Host login.
+use_cache=true
+for option in "$@"; do
+  case "$option" in
+    --attach|--attach=*|--token-stdin|--help|-h|--version|-v|setup) use_cache=false; break ;;
+  esac
+done
+if [[ $use_cache == true && -z ${DSH_TUI_TOKEN:-} ]] && private_dir "$runtime" && private_dir "$cache"; then
+  if [[ ${DTC_WAIT_FOR_WEB:-} == 1 ]]; then
+    printf '等待 DSH Web 启动…\n' >&2
+    until [[ -s $login ]] || (( SECONDS >= 60 )); do sleep 0.2; done
+  fi
+  if [[ -s $login && -f $login && -O $login && ! -L $login && $(stat -c %a -- "$login") == 600 ]]; then
+    IFS= read -r DSH_TUI_TOKEN < "$login"
+    export DSH_TUI_TOKEN
+  fi
+fi
+unset DTC_WAIT_FOR_WEB
+exec "$HOME/.nvm/versions/node/v24.23.0/bin/node" "$HOME/Workspace/dsh-termcode/bin/dtc.mjs" "$@"

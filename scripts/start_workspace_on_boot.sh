@@ -69,6 +69,7 @@ fi
 
 # Also start DSH when the workspace exists but its previous DSH process exited.
 # Never interrupt an existing listener or launch a second instance onto its port.
+dtc_env=()
 dsh_listener="$(ss -H -ltn "sport = :$DSH_PORT")"
 if [[ -n "$dsh_listener" ]]; then
   printf '[INFO] Port %s is already in use; skipping another DSH launch.\n' "$DSH_PORT"
@@ -88,6 +89,14 @@ else
     printf -v dsh_start '%s DSH_UPGRADE_TRANSACTION=%q' "$dsh_start" "$DSH_UPGRADE_TRANSACTION"
   fi
   printf -v dsh_start '%s %q pnpm@11.28.5 dsh web --port %q' "$dsh_start" "$DSH_NODE_BIN/corepack" "$DSH_PORT"
+  if [[ $DSH_PORT == 3080 && -x "$HOME/.local/bin/dtc" ]]; then
+    if "$HOME/.local/bin/dtc" --prepare-web; then
+      printf -v dsh_start '%s | %q --web-output' "$dsh_start" "$HOME/.local/bin/dtc"
+      dtc_env=(-e DTC_WAIT_FOR_WEB=1)
+    else
+      printf '[WARN] DTC automatic login unavailable; use the Web launch URL.\n' >&2
+    fi
+  fi
   tmux send-keys -t "$dsh_window" "$dsh_start" C-m
 fi
 
@@ -105,18 +114,25 @@ fi
 tmux run-shell "~/.config/tmux/scripts/move_session.sh right"
 
 # Keep the existing labor session ordering. Never send keys into a live client.
-start_dtu() {
-  local name dir="$LABOR_WS_PATH"
-  while IFS= read -r name; do
-    if [[ $name =~ ^([0-9]+-)?dsh$ ]]; then return 0; fi
-  done < <(tmux list-sessions -F '#{session_name}')
-  if [[ ! -x "$HOME/.local/bin/dtu" ]]; then
-    printf '[WARN] Install scripts/dsh-neotui as ~/.local/bin/dtu to enable NeoTUI.\n' >&2
+attach_target=2
+start_dtc() {
+  local id name dir="$LABOR_WS_PATH"
+  while read -r id name; do
+    if [[ $name =~ ^([0-9]+-)?dsh$ ]]; then
+      attach_target="$id"
+      return 0
+    fi
+  done < <(tmux list-sessions -F '#{session_id} #{session_name}')
+  if [[ ! -x "$HOME/.local/bin/dtc" ]]; then
+    printf '[WARN] DTC not found or not executable: %s\n' "$HOME/.local/bin/dtc" >&2
     return 0
   fi
   [[ -d "$dir" ]] || dir="$HOME/Workspace"
-  tmux new-session -d -s dsh -n dtu -c "$dir" "$HOME/.local/bin/dtu" --cwd "$dir" ||
+  if id="$(tmux new-session -d -P -F '#{session_id}' -s dsh -n dtc "${dtc_env[@]}" -c "$dir" "$HOME/.local/bin/dtc" --cwd "$dir")"; then
+    attach_target="$id"
+  else
     printf '[WARN] Could not start the dsh tmux session.\n' >&2
+  fi
 }
-start_dtu
-tmux attach -t 2
+start_dtc
+tmux attach -t "$attach_target"
