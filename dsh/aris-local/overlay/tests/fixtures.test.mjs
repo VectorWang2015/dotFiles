@@ -32,21 +32,24 @@ test('test dependencies resolve to the current checkout built packages, not prof
 test('package exports keep runtime and opt-in skills separate and include the research template', async () => {
   const pkg = JSON.parse(await readFile(join(PACKAGE_ROOT, 'package.json'), 'utf8'))
   assert.equal(pkg.name, 'dsh-aris')
-  assert.equal(pkg.version, '0.1.1-local.5')
+  assert.equal(pkg.version, '0.1.1-local.6')
   assert.equal(pkg.exports['.'], './dsh/index.mjs')
   assert.equal(pkg.exports['./runtime'], './dsh/runtime.mjs')
   assert.equal(pkg.exports['./skills'], './dsh/skills.mjs')
   assert.deepEqual(pkg.dsh.bundle.patch, ['./dsh/cordis.patch.yml', './presets/research.patch.yml'])
   assert.deepEqual(pkg.peerDependencies, {
-    '@deepseek-ai/dsh': '0.2.2-rc.5',
-    '@deepseek-ai/dsh-skill-filesystem': '0.2.2-rc.5',
-    '@deepseek-ai/dsh-mcp-client': '0.2.2-rc.5',
+    '@deepseek-ai/dsh': '0.3.0-rc.4',
+    '@deepseek-ai/dsh-skill-filesystem': '0.3.0-rc.4',
+    '@deepseek-ai/dsh-mcp-client': '0.3.0-rc.4',
   })
   for (const dir of ['apps/cli', 'packages/skill/skill-filesystem', 'packages/mcp/mcp-client']) {
     const target = JSON.parse(await readFile(join(CHECKOUT, dir, 'package.json'), 'utf8'))
     assert.equal(pkg.peerDependencies[target.name], target.version)
   }
-  assert.equal(pkg.engines.node, '>=24.9.0')
+  assert.equal(pkg.engines.node, '^24.22.3 || >=26.13.1')
+  const cli = JSON.parse(await readFile(join(CHECKOUT, 'apps/cli/package.json'), 'utf8'))
+  assert.equal(pkg.engines.node, cli.engines.node)
+  assert.equal(pkg.engines.dsh, cli.version)
   assert.ok(pkg.files.includes('presets'))
   for (const relative of ['presets/research.patch.yml']) {
     assert.ok((await stat(join(PACKAGE_ROOT, relative))).isFile())
@@ -73,13 +76,15 @@ test('host bundle keeps its compatibility row id but mounts runtime, never the s
   assert.deepEqual(mountedEntry.inject, ['tools'])
 })
 
-test('research template is the full current standard composition plus one scoped skills row', async () => {
+test('research template is the local-policy Standard composition plus one scoped skills row', async () => {
   const standardPatch = await readYaml(join(CHECKOUT, 'packages/bundle/web-app/presets/standard.patch.yml'))
   const researchPatch = await readYaml(join(PACKAGE_ROOT, 'presets/research.patch.yml'))
   const metadata = researchPatch[0].insert[0].config
   assert.equal(metadata.id, 'research')
   assert.equal(researchPatch[0].insert[0].id, 'preset-research')
-  const standard = standardPatch[0].insert[0].config.plugins
+  // Keep local.5 grants: do not inherit the new Cordis tool or implicit apply_patch.
+  const standard = standardPatch[0].insert[0].config.plugins.filter(row => row.id !== 'tool-cordis')
+  standard.find(row => row.id === 'tool-fs').config = { applyPatch: false }
   standard.find(row => row.id === 'compaction').config.find(row => row.id === 'compaction-basic').config = {
     modelPolicies: [{ provider: 'copilot-chat', model: 'claude-opus-5-5', thresholdRatio: 0.3, retainRatio: 0.08 }],
   }

@@ -10,7 +10,7 @@
 - id: web-ui-skill-explorer
   disabled: false
 
-# Use the standalone Pet bundle, not both Pet clients.
+# Pet paused: standalone bundle omitted; aggregate client disabled.
 - id: web-ui-pet
   disabled: true
 
@@ -32,7 +32,7 @@
         sandbox: danger-full-access
         approval: never
 
-# Standard preset for RC.5. Model-specific compaction belongs in a private overlay.
+# Standard preset for 0.3.0-rc.4; retain the public plugin-manager restriction.
 - id: preset-standard
   config:
     id: standard
@@ -66,6 +66,9 @@
         name: '@deepseek-ai/dsh-tool-schedule'
       - id: skill-filesystem
         name: '@deepseek-ai/dsh-skill-filesystem'
+        config:
+          customSkillDirs:
+            - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
       - id: tool-skill
         name: '@deepseek-ai/dsh-tool-skill'
       - id: command-goal
@@ -118,6 +121,8 @@
         config:
           - id: tool-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: tool-subagent
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
@@ -136,12 +141,6 @@
               provider: spawn
           - id: tool-workflow
             name: '@deepseek-ai/dsh-tool-workflow'
-          - id: tool-ralph
-            name: '@deepseek-ai/dsh-tool-ralph'
-            disabled: false
-            config:
-              subagentProvider: spawn
-              maxRounds: 64
       - id: tool-ask-user
         name: '@deepseek-ai/dsh-tool-ask-user'
       - id: tool-todo
@@ -153,8 +152,12 @@
         config:
           fetch: true
           searchTimeoutMs: 60000
+      - id: tool-cordis
+        name: '@deepseek-ai/dsh-tool-cordis'
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
+      - id: tool-document
+        name: '@deepseek-ai/dsh-tool-document'
       - id: tool-plugin-manager
         name: '@deepseek-ai/dsh-plugin-manager/tools'
         disabled: true

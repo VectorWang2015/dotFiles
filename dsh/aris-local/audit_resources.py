@@ -8,8 +8,8 @@ import tarfile
 
 from rebuild import RESOURCE_DIRS, RESOURCE_SHA, RESOURCE_SHA256, preflight
 
-REVIEW_SHA = '3c2cf025398bf4370ecad0f0ade11c5e1a62de36'
-REVIEW_DIGEST = 'cd3c3c3318a739e7b2643cd68c6d4f82d7978c765e97d7c9263a4cbf25b2fd4b'
+REVIEW_SHA = 'cc50a8d9471dc39dbda1c6487ffcb65deeda3e96'
+REVIEW_DIGEST = 'a208115aa66aff74833e380001e347bc49969dda37d785d4c77df53171ebaeaa'
 
 
 def inventory(path, commit, digest):

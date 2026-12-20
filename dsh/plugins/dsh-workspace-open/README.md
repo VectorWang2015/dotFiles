@@ -1,31 +1,28 @@
 # dsh-workspace-open
 
-本地 DSH Web 插件。在会话头部显示「打开工作区」按钮，使用宿主系统的默认文件管理器打开当前会话的 cwd。
+本地 DSH Web 插件。在会话头部显示「打开工作区」，使用 **DSH 宿主** 的默认文件管理器打开当前会话目录，而不是在浏览器机器上打开或在侧栏预览。
 
 ## 兼容与行为
 
-- 版本 **1.2.0**，目标 DSH **0.1.7-rc.2**；不承诺旧版本或未经验证的新版本兼容。
-- Host half 不提供工具，不读取或修改文件，也不添加 session 事件。
-- Client 使用 `conversation.session.header.actions` 槽及框架提供的 `useSessions` / `sessionId` props；`openPath` 通过注册项的 `inject` callback 提供，组件不接触 ctx。
-- 通过 `ctx.connection.rpc.call('/api', 'session/openWorkspacePath', {args:{request:{path}}})` 调用公开 Host Remote。Connection 保留同源浏览器认证与 rpcId 关联，不依赖旧 `dsh-client-runtime` 或 `workspaces.openPath`。
-- 直接走认证 transport 是为保留原生文件管理器语义：旧 Better Sidebar 0.18 会把 `ctx.remote.session.openWorkspacePath` 接管成文件预览。本插件仍绕过这一可被覆盖的便捷方法，不修改侧栏设置，也不绕过 Host 验证。新宿主会验证路径的 Host filesystem 映射及桌面可用性。
-- 没有 cwd 时隐藏按钮；请求中禁止重复提交；业务错误、401 和关联/连接异常显示在按钮中，不回退到未认证调用或文件预览。
-- 使用 `slots.inject` 等待父槽声明，父槽消失/重建及插件卸载都会清理注册项。
-- 打开的是宿主目录，不是远端浏览器机器的目录。无模型消息、工具或 token 开销。
+- **1.3.0** 针对 DSH **0.3.0-rc.4** 验证，使用宿主的 React 19.3.1 与 Cordis 4.2.1。旧版的 `session/openWorkspacePath` 已移除；不做旧端点回退。
+- 按钮注册在 `conversation.session.header.actions`（session 作用域的列表槽）。`slots.inject` 等待父槽声明，父槽重建或卸载时清理。窄窗口中标题旁的操作区可能被宿主裁切。
+- 先用 `useProjection('workingDirectory')` 获取当前目录。投影未到达或为 `null` 时，使用 `useSessions(s => s.byId[sessionId]?.cwd)` 中的创建目录；没有有效目录时隐藏。不会选择其他会话或猜测宿主进程目录。
+- 通过 `ctx.connection.rpc.call('/api', 'desktopFiles/open', { args: { request: { path } } })` 调用 `@deepseek-ai/dsh-api-workspace-files` 的 Host Remote。省略 `action` 和 `application`，按系统默认关联打开目录，而不是用 `reveal` 定位到父目录。直接使用 Connection 避免被预览插件接管，保留同源认证、rpcId 校验和 Host 权限、路径映射检查。
+- 请求中禁止重复提交；业务错误、401、关联或连接异常显示在按钮中，可重试。插件 Host 部分不提供工具，不修改文件或会话，不产生模型消息。
 
-## 测试
+## 离线测试
+
+使用 Node 24 和已安装依赖、已构建（含 `packages/api/workspace-files/lib/typert.host.js`）的目标源码树：
 
 ```sh
 node --test tests/*.test.mjs
-DSH_CHECKOUT=/absolute/path/to/deepseek-harness-0.1.7-rc.2 node integration/run.mjs
+DSH_CHECKOUT=/absolute/path/to/deepseek-harness-0.3.0-rc.4 node integration/run.mjs
 ```
 
-单元测试执行实际 client factory，覆盖选中会话、隐藏、错误、防重复与槽移除。集成 runner 使用指定 checkout 已安装的 tsx/source paths、真实新版 SlotRegistry、React/jsdom 和 Connection RPC；验证父槽后到/重建、所选 cwd、请求 envelope、401、错误关联、业务错误及卸载。只有 HTTP 响应是替身，不调用系统文件管理器，也不启动服务。
-
-这些测试不代替真实页面认证与桌面打开验收。部署后仍需在既有 DSH Web URL 刷新确认按钮、原生打开和新侧栏共存。
+单测执行 client factory，覆盖会话选择、目录更新、隐藏、错误、防重复及槽移除。集成测试检查 checkout 的槽声明和渲染位置，使用其 Cordis、SlotRegistry、React/jsdom 和 Connection RPC，模拟 session hooks 和 HTTP；成功请求必须能从该 checkout 生成的 Typert Host 契约查到端点、通过严格参数校验并分派到记录参数的替身。测试还覆盖父槽重建、401、rpcId 不匹配、业务错误和卸载。不启动服务、不访问线上、不运行原生打开命令；不代替部署后的真实页面与桌面验收。
 
 ## 打包与部署
 
-原生 JS，无构建步骤。发布 `lib/`、`cordis.patch.yml`、package/README；tests/integration 留在源仓库。用 `pnpm pack` 生成独立的版本化 tgz，profile 同时更新依赖 pin 和 lockfile，避免沿用旧 `dsh-workspace-open-1.1.1.tgz`。此说明不自动执行安装。
+原生 JS，无构建步骤。运行 `npm pack --pack-destination releases` 生成 `dsh-workspace-open-1.3.0.tgz`，只含 `lib/`、`cordis.patch.yml`、package 和 README。保留旧包供回退。
 
-本目录是 dotFiles 维护源，部署目标为 `~/.dsh/plugins/dsh-workspace-open`；编辑源不会自动更新既有安装。保留旧 tgz 与测试源供回退，勿假定 `file:` 安装与源文件完全隔离（安装器可能使用硬链接）。由主部署流程安装匹配发行包、重新装配宿主并验收现有 URL。
+本目录是 dotFiles 维护源，部署目标为 `~/.dsh/plugins/dsh-workspace-open`。由主部署流程更新 profile 依赖 pin、锁文件及安装包，重新装配宿主并刷新既有 Web URL。勿假定 `file:` 安装与源文件完全隔离（安装器可能使用硬链接）。

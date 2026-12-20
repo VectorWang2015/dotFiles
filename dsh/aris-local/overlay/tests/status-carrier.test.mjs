@@ -7,9 +7,11 @@ import { CHECKOUT } from './checkout.mjs'
 import { registerRunStatus } from '../dsh/run-status.mjs'
 
 const { Context } = await import('@deepseek-ai/cordis')
-const { HostConnectionService } = await import(pathToFileURL(`${CHECKOUT}/packages/client/connection/lib/index.js`))
+const { ConnectionAuthentication, HostConnectionService } = await import(pathToFileURL(`${CHECKOUT}/packages/client/connection/lib/index.js`))
 
-test('RC.5 Connection serves the admitted local browser only and releases its status route', async t => {
+const { default: DeviceHub } = await import(pathToFileURL(`${CHECKOUT}/packages/host/device-hub/lib/index.js`))
+
+test('RC.4 Connection serves the admitted local browser only and releases its status route', async t => {
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
   let route
@@ -19,19 +21,31 @@ test('RC.5 Connection serves the admitted local browser only and releases its st
   const get = t.mock.fn(() => undefined)
   ctx.provide('sessions', { get })
   // No socket, browser cookie store, API key or login is opened by this fixture.
-  const auth = { isAuthenticated: req => req.headers.cookie === 'synthetic-owner', authenticateApi: () => undefined }
-  new HostConnectionService(ctx, [], auth)
+  const auth = new ConnectionAuthentication(ctx)
+  const connection = new HostConnectionService(ctx, [])
+  const hub = new DeviceHub(ctx, { browserProfileRecognition: false })
+  const browser = connection.createPeer({ principal: { kind: 'owner' } })
+  const api = connection.createPeer({ principal: { kind: 'owner' } })
+  hub.bindLogin(browser, { id: 'offline', kind: 'desktop', secure: false })
+  auth.register({ authenticate: req => ({ 'synthetic-owner': browser, 'api-owner': api })[req.headers.cookie] })
   const fiber = ctx.plugin({ apply: registerRunStatus })
   await fiber
   assert.equal(route.path, '/aris')
-  async function request(cookie) {
+  assert.equal(route.auth, 'required')
+  async function request(cookie, host = '127.0.0.1') {
     const req = Readable.from([Buffer.from(JSON.stringify({ type: 'client-request', method: 'state', rpcId: 'offline', payload: { sessionId: 'synthetic' } }))])
-    Object.assign(req, { url: '/aris/state', method: 'POST', headers: { host: '127.0.0.1', 'content-type': 'application/json', cookie } })
+    Object.assign(req, { url: '/aris/state', method: 'POST', headers: { host, 'content-type': 'application/json', cookie } })
     const res = Object.assign(new EventEmitter(), { chunks: [], writeHead(n) { this.status = n }, write(b) { this.chunks.push(b); return true }, end() {} })
-    await route.handler(req, res)
+    const admission = ctx.bail('webserver/authorize', {
+      headers: req.headers, method: req.method, url: new URL(req.url, `http://${host}`),
+    }, route.auth)
+    if (admission.kind === 'deny') return { status: admission.status }
+    await route.handler(req, res, admission.peer)
     return res
   }
   assert.equal((await request('not-admitted')).status, 401)
+  assert.equal((await request('synthetic-owner', 'example.org')).status, 403)
+  assert.equal(JSON.parse(Buffer.concat((await request('api-owner')).chunks)).result.error.code, 'FORBIDDEN')
   assert.equal(get.mock.callCount(), 0)
   const accepted = await request('synthetic-owner')
   assert.equal(accepted.status, 200)

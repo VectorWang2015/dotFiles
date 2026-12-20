@@ -3,21 +3,18 @@ import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { CHECKOUT, PACKAGE_ROOT } from './checkout.mjs'
-const { applyEntryPatches, entryListSchema } = await import(pathToFileURL(`${CHECKOUT}/vendor/include/lib/index.js`).href)
-const { createRequire } = await import('node:module')
-const require = createRequire(`${CHECKOUT}/vendor/include/package.json`)
-const { load } = require('js-yaml')
+const { applyEntryPatches, parseEntryYaml } = await import(pathToFileURL(`${CHECKOUT}/vendor/include/lib/index.js`).href)
 
-// Real rc.5 patch parser and composition engine; no live profile/config is read.
+// Real rc.4 patch parser and composition engine; no live profile/config is read.
 test('cold bundle assembly preserves operator defaults and scopes ARIS to Research', async () => {
-  const parse = async file => load(await readFile(file, 'utf8'), { schema: entryListSchema })
+  const parse = async file => parseEntryYaml(await readFile(file, 'utf8'))
   const standard = await parse(`${CHECKOUT}/packages/bundle/web-app/presets/standard.patch.yml`)
   const runtime = await parse(`${PACKAGE_ROOT}/dsh/cordis.patch.yml`)
   const research = await parse(`${PACKAGE_ROOT}/presets/research.patch.yml`)
   const standardLocal = await parse(`${PACKAGE_ROOT}/../standard-local.patch.yml`)
   const defaultModel = { id: 'agent-default-model', name: '@deepseek-ai/dsh-agent-default-model', config: { provider: 'operator', model: 'kept' } }
   const warnings = []
-  const rows = applyEntryPatches([defaultModel], [...standard, ...runtime, ...research, ...standardLocal], (...parts) => warnings.push(parts))
+  const { data: rows } = applyEntryPatches([defaultModel], [...standard, ...runtime, ...research, ...standardLocal], (...parts) => warnings.push(parts))
   assert.deepEqual(warnings, [])
   assert.equal(new Set(rows.map(row => row.id)).size, rows.length)
   assert.deepEqual(rows.find(row => row.id === 'agent-default-model'), defaultModel)

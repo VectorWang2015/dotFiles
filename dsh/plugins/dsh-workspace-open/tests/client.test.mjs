@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8');
 
-function harness(openWorkspacePath = async () => ({ ok: true, value: { opened: true } })) {
+function harness(open = async () => ({ ok: true, value: { opened: true } })) {
   let registration;
   let entry;
   let component;
@@ -37,10 +37,10 @@ function harness(openWorkspacePath = async () => ({ ok: true, value: { opened: t
   const ctx = {
     connection: { rpc: { call: (channel, endpoint, payload) => {
       assert.equal(channel, '/api');
-      assert.equal(endpoint, 'session/openWorkspacePath');
-      return openWorkspacePath(payload.args.request);
+      assert.equal(endpoint, 'desktopFiles/open');
+      return open(payload.args.request);
     } } },
-    remote: { session: { openWorkspacePath: () => { throw new Error('Preview interception must not receive a native folder action'); } } },
+    remote: { desktopFiles: { open: () => { throw new Error('Preview interception must not receive a native folder action'); } } },
     slots: {
       inject(name, mount) {
         assert.equal(name, 'conversation.session.header.actions');
@@ -54,23 +54,23 @@ function harness(openWorkspacePath = async () => ({ ok: true, value: { opened: t
     },
   };
   plugin.apply(ctx);
-  function render(sessionId = 'current', byId = { current: { cwd: '/workspace/current' } }) {
+  function render(sessionId = 'current', byId = { current: { cwd: '/workspace/current' } }, current) {
     offset = 0;
-    return component({ sessionId, useSessions: (selector) => selector({ byId }), ...entry.inject() });
+    return component({ sessionId, useProjection: key => { assert.equal(key, 'workingDirectory'); return current; }, useSessions: (selector) => selector({ byId }), ...entry.inject() });
   }
   return { plugin, entry, render, dispose: () => { removeEntry(); return disposed; } };
 }
 
 const event = { stopPropagation() {} };
 
-test('binds the existing session slot with the new Remote service dependencies', () => {
+test('binds the existing session slot with the Connection dependencies', () => {
   const h = harness();
   assert.deepEqual([...h.plugin.inject], ['slots', 'connection']);
   assert.equal(h.entry.id, 'open-workspace-folder');
   assert.equal(h.dispose(), true, 'slot contribution has a disposer');
 });
 
-test('opens the selected session cwd through session.openWorkspacePath', async () => {
+test('opens the selected session cwd through desktopFiles.open', async () => {
   const requests = [];
   const h = harness(async (request) => {
     requests.push(request);
@@ -80,11 +80,16 @@ test('opens the selected session cwd through session.openWorkspacePath', async (
   assert.equal(button.props.title, '/two');
   await button.props.onClick(event);
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].path, '/two');
+  assert.deepEqual({ ...requests[0] }, { path: '/two' });
+  const moved = h.render('second', { second: { cwd: '/two' } }, '/新目录 with spaces');
+  await moved.props.onClick(event);
+  assert.deepEqual({ ...requests[1] }, { path: '/新目录 with spaces' });
+  assert.equal(h.render('second', { second: { cwd: '/two' } }, null).props.title, '/two');
 });
 
 test('omits the action for missing or blank cwd', () => {
   assert.equal(harness().render('absent'), null);
+  assert.equal(harness().render('current', {}, '   '), null);
   assert.equal(harness().render('current', { current: { cwd: '' } }), null);
 });
 

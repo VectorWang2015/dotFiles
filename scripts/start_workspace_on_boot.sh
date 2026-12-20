@@ -13,7 +13,7 @@ LABOR_WS_PATH="$HOME/Workspace/navigation2_ws"
 MAIN_SESSION="workspace"
 
 # Run the tested source checkout directly in an interactive tmux window.
-DSH_REPO="$HOME/Workspace/deepseek-harness-0.2.2-rc.5"
+DSH_REPO="$HOME/Workspace/deepseek-harness-0.3.0-rc.4"
 DSH_NODE_BIN="$HOME/.nvm/versions/node/v24.23.0/bin"
 DSH_PORT=3080
 DSH_ONLY=false

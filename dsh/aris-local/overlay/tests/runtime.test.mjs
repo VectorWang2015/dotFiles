@@ -91,11 +91,12 @@ test('runtime disposal does not erase a later operator replacement', { timeout: 
 test('runtime retains the optional read-only run-status registration and disposes it', { timeout: 5000 }, async (t) => {
   const disposeRpc = t.mock.fn()
   const handle = t.mock.fn(() => disposeRpc)
-  const browserPeer = { id: 'browser', principal: { kind: 'owner' } }
+  const browserPeer = { id: 'browser', signal: new AbortController().signal, interactions: 'answer', principal: { kind: 'owner' } }
   const get = t.mock.fn(() => undefined)
   const { fiber } = await mountRuntime(t, undefined, {
     webServer: { host: '127.0.0.1' },
-    connection: { browserPeer, allowsRemoteAuthorities: false, rpc: { handle } },
+    deviceHub: { lookup: peer => peer === browserPeer ? { kind: 'browser' } : undefined },
+    connection: { allowsRemoteAuthorities: false, rpc: { handle } },
     sessions: { get },
   })
   assert.equal(handle.mock.callCount(), 1)
@@ -116,7 +117,7 @@ test('runtime retains the optional read-only run-status registration and dispose
 for (const [host, allowsRemoteAuthorities] of [['0.0.0.0', false], ['127.0.0.1', true], ['::1', undefined]]) {
   test(`no artifact channel on ${host} with remote-authority flag ${allowsRemoteAuthorities}`, async t => {
     const handle = t.mock.fn()
-    await mountRuntime(t, undefined, { webServer: { host }, connection: { allowsRemoteAuthorities, rpc: { handle } }, sessions: {} })
+    await mountRuntime(t, undefined, { webServer: { host }, connection: { allowsRemoteAuthorities, rpc: { handle } }, sessions: {}, deviceHub: {} })
     assert.equal(handle.mock.callCount(), 0)
   })
 }

@@ -144,16 +144,18 @@ async function readPipeline(workspace) {
  * @param ctx - the ARIS plugin's context.
  */
 export function registerRunStatus(ctx) {
-  ctx.inject(['connection', 'sessions', 'webServer'], (scoped) => {
-    // RC.5 no longer accepts rpc.handle(..., {authority: 'loopback'}).
+  ctx.inject(['connection', 'sessions', 'webServer', 'deviceHub'], (scoped) => {
+    // RC4 enforces auth: required on RPC routes; browser logins own distinct Peers.
     // Do not register on wildcard/LAN listeners or deployments with remote authorities.
     if (!['127.0.0.1', '::1'].includes(scoped.webServer.host) ||
         scoped.connection.allowsRemoteAuthorities !== false) return
     scoped.effect(() => scoped.connection.rpc.handle(
       ARIS_RPC_CHANNEL,
       async (endpoint, payload, _signal, peer) => {
-        const browser = scoped.connection.browserPeer
-        if (!browser || !peer || peer.id !== browser.id || peer.principal?.kind !== 'owner') {
+        // Authentication-token binds browser logins, not API owners, to DeviceHub.
+        if (peer?.principal?.kind !== 'owner' || peer.signal?.aborted !== false ||
+            peer.interactions !== 'answer' ||
+            !['browser', 'desktop', 'phone', 'unknown'].includes(scoped.deviceHub.lookup(peer)?.kind)) {
           return { ok: false, error: { code: 'FORBIDDEN', message: 'ARIS status requires the local owner browser' } }
         }
         if (endpoint !== 'state') {

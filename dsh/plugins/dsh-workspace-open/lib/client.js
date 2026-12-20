@@ -3,12 +3,14 @@ window.__ModuleLoader__.load({
   factory: (require) => {
     const React = require("react");
 
-    function OpenWorkspaceFolderButton({ useSessions, sessionId, openPath }) {
-      const cwd = useSessions((state) => state.byId[sessionId]?.cwd);
+    function OpenWorkspaceFolderButton({ useSessions, useProjection, sessionId, openPath }) {
+      const current = useProjection("workingDirectory");
+      const createdIn = useSessions((state) => state.byId[sessionId]?.cwd);
+      const cwd = current ?? createdIn;
       const [openError, setOpenError] = React.useState(null);
       const [pending, setPending] = React.useState(false);
       const inFlight = React.useRef(false);
-      if (typeof cwd !== "string" || cwd === "") return null;
+      if (typeof cwd !== "string" || cwd.trim() === "") return null;
 
       return React.createElement("button", {
         type: "button",
@@ -52,9 +54,9 @@ window.__ModuleLoader__.load({
     function apply(ctx) {
       const openPath = async (path) => {
         // Native folder actions must not be redirected by preview plugins that
-        // shadow remote.session.openWorkspacePath. Connection keeps authentication
+        // shadow Remote helpers. Connection keeps authentication
         // and request correlation while calling the same public Host endpoint.
-        const result = await ctx.connection.rpc.call("/api", "session/openWorkspacePath", {
+        const result = await ctx.connection.rpc.call("/api", "desktopFiles/open", {
           args: { request: { path } },
         });
         if (!result.ok) throw new Error(result.error.message);

@@ -20,7 +20,7 @@ class LauncherTests(unittest.TestCase):
             (local_bin / 'dtu').symlink_to('/bin/true')
             bin_dir.mkdir()
             if repo:
-                (home / 'Workspace/deepseek-harness-0.2.2-rc.5').mkdir(parents=True)
+                (home / 'Workspace/deepseek-harness-0.3.0-rc.4').mkdir(parents=True)
             if toolchain:
                 node_bin = home / '.nvm/versions/node/v24.23.0/bin'
                 node_bin.mkdir(parents=True)
@@ -52,7 +52,7 @@ exit 0
     def test_dsh_only_uses_selected_checkout_without_labor_or_attach(self):
         result, calls = self.run_launcher()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('deepseek-harness-0.2.2-rc.5', calls)
+        self.assertIn('deepseek-harness-0.3.0-rc.4', calls)
         self.assertIn('/v24.23.0/bin:"$PATH"', calls)
         self.assertIn('/v24.23.0/bin/corepack pnpm@11.28.5 dsh web --port 3080', calls)
         for forbidden in ['task next', 'attach', 'run-shell', 'WARN']:
