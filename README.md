@@ -15,6 +15,7 @@
 * i3: i3wm configs and i3block configs
 * rofi: rofi configs, including a custom theme
 * scripts: including a lockscreen script and i3block scripts
+* [solaar](solaar/): MX Master 3S thumb wheel for Firefox and tmux (GNOME/X11)
 * tmux: tmux scripts
 * vbacklight: a backlight controller for my laptop (should have used "light")
 ```
