@@ -17,8 +17,8 @@ def client(d, xid):
     if 'Gnome-terminal' not in (w.get_wm_class() or ()):
         return None
     title = w.get_full_property(d.intern_atom('_NET_WM_NAME'), 0).value.decode('utf8', 'replace')
-    # Only match the stable part of the existing #S:#I:#W - "#T" title.
-    result = subprocess.run(['/usr/bin/tmux', 'list-clients', '-F', '#{client_tty}\t#S:#I:#W - "'],
+    # Include the terminal number: two clients can share a session and window.
+    result = subprocess.run(['/usr/bin/tmux', 'list-clients', '-F', '#{client_tty}\t#S:#I:#W [#{b:client_tty}] - "'],
                             capture_output=True, text=True, timeout=1)
     matches = [tty for line in result.stdout.splitlines() for tty, sep, prefix in [line.partition('\t')]
                if sep and prefix and title.startswith(prefix)]

@@ -16,7 +16,9 @@ login autostart. Leave device-specific `config.yaml` local.
 
 - Firefox: Ctrl+PageUp/PageDown (threshold 12).
 - GNOME Terminal: previous/next local tmux session (threshold 18, 250 ms
-  cooldown). Requires `set-titles on` with the `#S:#I:#W - "` title prefix.
+  cooldown). Use the `set-titles` and `set-titles-string` settings from
+  [the tmux config](../.tmux.conf). The `[#{b:client_tty}]` suffix on the
+  window name distinguishes terminals attached to the same session.
   No action if the title doesn't identify exactly one client.
 - Other applications: simulated horizontal scrolling (threshold 2).
 
