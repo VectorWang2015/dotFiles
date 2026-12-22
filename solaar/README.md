@@ -16,8 +16,10 @@ Merge instead of overwriting any existing rules. Adjust the two helper paths
 in `rules.yaml` if your home differs. Ubuntu's Solaar package includes hidden
 login autostart. Leave device-specific `config.yaml` local.
 
-- Firefox: Back/Forward switch tabs via Ctrl+PageUp/PageDown; the wheel scrolls horizontally.
-- GNOME Terminal: Back/Forward switch tmux sessions. The wheel switches windows
+- Firefox: Back selects the next tab (Ctrl+PageDown), Forward the previous
+  (Ctrl+PageUp). The wheel scrolls horizontally.
+- GNOME Terminal: Back selects the next tmux session, Forward the previous.
+  The wheel switches windows
   within the session (threshold 12, 150 ms cooldown). Nothing happens with only
   one window. Use the `set-titles` and `set-titles-string` settings from
   [the tmux config](../.tmux.conf). The `[#{b:client_tty}]` suffix on the

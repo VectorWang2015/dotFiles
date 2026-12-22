@@ -2,19 +2,19 @@
 ---
 - Key: [Back Button, pressed]
 - Process: firefox
-- KeyPress: [Control_L, Page_Up]
+- KeyPress: [Control_L, Page_Down]
 ---
 - Key: [Forward Button, pressed]
 - Process: firefox
-- KeyPress: [Control_L, Page_Down]
+- KeyPress: [Control_L, Page_Up]
 ---
 - Key: [Back Button, pressed]
 - Process: Gnome-terminal
-- Execute: [/usr/bin/python3, /home/vectorwang/.config/solaar/tmux-wheel.py, session, prev]
+- Execute: [/usr/bin/python3, /home/vectorwang/.config/solaar/tmux-wheel.py, session, next]
 ---
 - Key: [Forward Button, pressed]
 - Process: Gnome-terminal
-- Execute: [/usr/bin/python3, /home/vectorwang/.config/solaar/tmux-wheel.py, session, next]
+- Execute: [/usr/bin/python3, /home/vectorwang/.config/solaar/tmux-wheel.py, session, prev]
 ---
 - Key: [Back Button, pressed]
 - Not: {Process: firefox}
