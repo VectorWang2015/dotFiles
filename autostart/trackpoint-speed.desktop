@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ThinkPad TrackPoint Speed
+Comment=Set only the built-in PS/2 pointing stick speed on GNOME X11
+OnlyShowIn=GNOME;
+TryExec=/usr/bin/xinput
+Exec=/usr/bin/xinput set-prop "PS/2 Logitech Mouse" "libinput Accel Speed" 0.2
+X-GNOME-Autostart-Delay=3
+Terminal=false
